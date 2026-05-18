@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/models.dart';
 import '../providers/providers.dart';
+import '../utils/number_parser.dart';
 
 class QuickAddSheet extends ConsumerStatefulWidget {
   const QuickAddSheet({super.key});
@@ -366,7 +367,7 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                     width: 72,
                     child: TextField(
                       textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.text,
                       decoration: const InputDecoration(
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -375,7 +376,7 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                       controller: _quantityController,
                       onTap: () => setState(() => _expanded = true),
                       onChanged: (value) {
-                        final parsed = double.tryParse(value);
+                        final parsed = parseFlexibleDouble(value);
                         if (parsed != null && parsed > 0) {
                           setState(() => _quantity = parsed);
                         }
@@ -498,13 +499,13 @@ class _CustomEntryTabState extends ConsumerState<_CustomEntryTab> {
         foodName: _nameController.text.trim(),
         quantity: 1,
         unit: 'serving',
-        calories: double.tryParse(_caloriesController.text) ?? 0,
-        protein: double.tryParse(_proteinController.text) ?? 0,
-        carbs: double.tryParse(_carbsController.text) ?? 0,
-        fat: double.tryParse(_fatController.text) ?? 0,
-        fiber: double.tryParse(_fiberController.text) ?? 0,
-        sugar: double.tryParse(_sugarController.text) ?? 0,
-        sodium: double.tryParse(_sodiumController.text) ?? 0,
+        calories: parseFlexibleDouble(_caloriesController.text) ?? 0,
+        protein: parseFlexibleDouble(_proteinController.text) ?? 0,
+        carbs: parseFlexibleDouble(_carbsController.text) ?? 0,
+        fat: parseFlexibleDouble(_fatController.text) ?? 0,
+        fiber: parseFlexibleDouble(_fiberController.text) ?? 0,
+        sugar: parseFlexibleDouble(_sugarController.text) ?? 0,
+        sodium: parseFlexibleDouble(_sodiumController.text) ?? 0,
       );
 
       await ref.read(entryNotifierProvider.notifier).addEntry(entry);

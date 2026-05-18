@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
+import '../utils/number_parser.dart';
 
 class ManageFoodsScreen extends ConsumerStatefulWidget {
   const ManageFoodsScreen({super.key});
@@ -234,22 +235,23 @@ class _FoodFormScreenState extends ConsumerState<FoodFormScreen> {
       userId: widget.food?.userId,
       name: _nameController.text.trim(),
       unit: _unitController.text.trim(),
-      defaultQty: double.tryParse(_defaultQtyController.text) ?? 1,
-      incrementBy: double.tryParse(_incrementByController.text) ?? 1,
-      calories: double.tryParse(_macroControllers['calories']!.text) ?? 0,
-      protein: double.tryParse(_macroControllers['protein']!.text) ?? 0,
-      carbs: double.tryParse(_macroControllers['carbs']!.text) ?? 0,
-      fat: double.tryParse(_macroControllers['fat']!.text) ?? 0,
-      fiber: double.tryParse(_macroControllers['fiber']!.text) ?? 0,
-      sugar: double.tryParse(_macroControllers['sugar']!.text) ?? 0,
+      defaultQty: parseFlexibleDouble(_defaultQtyController.text) ?? 1,
+      incrementBy: parseFlexibleDouble(_incrementByController.text) ?? 1,
+      calories: parseFlexibleDouble(_macroControllers['calories']!.text) ?? 0,
+      protein: parseFlexibleDouble(_macroControllers['protein']!.text) ?? 0,
+      carbs: parseFlexibleDouble(_macroControllers['carbs']!.text) ?? 0,
+      fat: parseFlexibleDouble(_macroControllers['fat']!.text) ?? 0,
+      fiber: parseFlexibleDouble(_macroControllers['fiber']!.text) ?? 0,
+      sugar: parseFlexibleDouble(_macroControllers['sugar']!.text) ?? 0,
       saturatedFat:
-          double.tryParse(_macroControllers['saturatedFat']!.text) ?? 0,
-      sodium: double.tryParse(_macroControllers['sodium']!.text) ?? 0,
-      potassium: double.tryParse(_macroControllers['potassium']!.text) ?? 0,
-      calcium: double.tryParse(_macroControllers['calcium']!.text) ?? 0,
-      iron: double.tryParse(_macroControllers['iron']!.text) ?? 0,
-      magnesium: double.tryParse(_macroControllers['magnesium']!.text) ?? 0,
-      cholesterol: double.tryParse(_macroControllers['cholesterol']!.text) ?? 0,
+          parseFlexibleDouble(_macroControllers['saturatedFat']!.text) ?? 0,
+      sodium: parseFlexibleDouble(_macroControllers['sodium']!.text) ?? 0,
+      potassium: parseFlexibleDouble(_macroControllers['potassium']!.text) ?? 0,
+      calcium: parseFlexibleDouble(_macroControllers['calcium']!.text) ?? 0,
+      iron: parseFlexibleDouble(_macroControllers['iron']!.text) ?? 0,
+      magnesium: parseFlexibleDouble(_macroControllers['magnesium']!.text) ?? 0,
+      cholesterol:
+          parseFlexibleDouble(_macroControllers['cholesterol']!.text) ?? 0,
       isDefault: preserveStandardFlag ? widget.food?.isDefault ?? false : false,
       createdAt: widget.food?.createdAt,
     );
@@ -404,9 +406,17 @@ class _FoodFormScreenState extends ConsumerState<FoodFormScreen> {
                     readOnly: _isStandardFood,
                     decoration: const InputDecoration(
                       labelText: 'Default Qty',
+                      helperText: 'Decimal or fraction',
                       border: OutlineInputBorder(),
                     ),
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.text,
+                    validator: (value) {
+                      final parsed = parseFlexibleDouble(value ?? '');
+                      if (parsed == null || parsed <= 0) {
+                        return 'Enter a positive number';
+                      }
+                      return null;
+                    },
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -416,9 +426,17 @@ class _FoodFormScreenState extends ConsumerState<FoodFormScreen> {
                     readOnly: _isStandardFood,
                     decoration: const InputDecoration(
                       labelText: 'Increment By',
+                      helperText: 'Decimal or fraction',
                       border: OutlineInputBorder(),
                     ),
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.text,
+                    validator: (value) {
+                      final parsed = parseFlexibleDouble(value ?? '');
+                      if (parsed == null || parsed <= 0) {
+                        return 'Enter a positive number';
+                      }
+                      return null;
+                    },
                   ),
                 ),
               ],

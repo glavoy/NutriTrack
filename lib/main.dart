@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/local_database.dart';
+import 'utils/keyboard_state_repair.dart';
 
 const supabaseUrl = 'https://oskcggybqfufeqewokfb.supabase.co';
 const supabaseAnonKey =
@@ -43,6 +44,13 @@ class NutritionTrackerApp extends StatelessWidget {
     return MaterialApp(
       title: 'Nutrition Tracker',
       debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => releaseStuckSlashKey(),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.green,
