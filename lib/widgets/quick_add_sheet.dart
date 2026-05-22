@@ -30,77 +30,104 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+    final mediaQuery = MediaQuery.of(context);
+    final keyboardBottomInset = mediaQuery.viewInsets.bottom;
+    final keyboardVisible = keyboardBottomInset > 0;
+    final availableHeight =
+        mediaQuery.size.height - keyboardBottomInset - mediaQuery.padding.top;
+    final sheetHeight =
+        keyboardVisible ? availableHeight : mediaQuery.size.height * 0.85;
 
-          // Header
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Add Food',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                  ),
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: keyboardBottomInset),
+      child: Container(
+        height: sheetHeight,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              // Handle bar
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
+              ),
+
+              // Header
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  keyboardVisible ? 8 : 12,
+                  8,
+                  keyboardVisible ? 4 : 8,
                 ),
-              ],
-            ),
-          ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Add Food',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+              ),
 
-          // Meal selector
-          const _MealSelector(),
-          const SizedBox(height: 8),
+              // Meal selector
+              _MealSelector(compact: keyboardVisible),
+              SizedBox(height: keyboardVisible ? 4 : 8),
 
-          // Tabs
-          TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(text: 'Quick Add'),
-              Tab(text: 'Custom'),
+              // Tabs
+              SizedBox(
+                height: keyboardVisible ? 42 : 48,
+                child: TabBar(
+                  controller: _tabController,
+                  tabs: const [
+                    Tab(text: 'Quick Add'),
+                    Tab(text: 'Custom'),
+                  ],
+                ),
+              ),
+
+              // Tab content
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _QuickAddTab(compact: keyboardVisible),
+                    const _CustomEntryTab(),
+                  ],
+                ),
+              ),
             ],
           ),
-
-          // Tab content
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: const [
-                _QuickAddTab(),
-                _CustomEntryTab(),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _MealSelector extends ConsumerWidget {
-  const _MealSelector();
+  final bool compact;
+
+  const _MealSelector({required this.compact});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -109,10 +136,32 @@ class _MealSelector extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SegmentedButton<Meal>(
+        showSelectedIcon: false,
+        style: ButtonStyle(
+          visualDensity: compact
+              ? VisualDensity.compact
+              : const VisualDensity(
+                  horizontal: VisualDensity.minimumDensity,
+                  vertical: VisualDensity.minimumDensity,
+                ),
+          padding: WidgetStateProperty.all(
+            EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 10,
+              vertical: compact ? 8 : 10,
+            ),
+          ),
+          textStyle: WidgetStateProperty.all(
+            TextStyle(fontSize: compact ? 13 : 14),
+          ),
+        ),
         segments: Meal.values.map((meal) {
           return ButtonSegment(
             value: meal,
-            label: Text(meal.displayName),
+            label: Text(
+              meal.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           );
         }).toList(),
         selected: {selectedMeal},
@@ -125,7 +174,9 @@ class _MealSelector extends ConsumerWidget {
 }
 
 class _QuickAddTab extends ConsumerStatefulWidget {
-  const _QuickAddTab();
+  final bool compact;
+
+  const _QuickAddTab({required this.compact});
 
   @override
   ConsumerState<_QuickAddTab> createState() => _QuickAddTabState();
@@ -152,7 +203,6 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
   Widget build(BuildContext context) {
     final foodsAsync = ref.watch(filteredFoodsProvider);
     final searchQuery = ref.watch(foodSearchQueryProvider);
-    final keyboardBottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     if (_searchController.text != searchQuery) {
       _searchController.value = TextEditingValue(
@@ -165,7 +215,12 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
       children: [
         // Search bar
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            widget.compact ? 10 : 16,
+            16,
+            widget.compact ? 8 : 16,
+          ),
           child: TextField(
             autofocus: true,
             controller: _searchController,
@@ -173,6 +228,11 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
             decoration: InputDecoration(
               hintText: 'Search foods...',
               prefixIcon: const Icon(Icons.search),
+              isDense: widget.compact,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: widget.compact ? 12 : 16,
+              ),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
@@ -205,7 +265,8 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.only(
-                  bottom: keyboardBottomInset + 16,
+                  top: widget.compact ? 2 : 0,
+                  bottom: 16,
                 ),
                 itemCount: foods.length,
                 itemBuilder: (context, index) {
@@ -213,6 +274,7 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
                   return _FoodTile(
                     key: ValueKey(food.id ?? food.name),
                     food: food,
+                    compact: widget.compact,
                   );
                 },
               );
@@ -226,8 +288,13 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
 
 class _FoodTile extends ConsumerStatefulWidget {
   final Food food;
+  final bool compact;
 
-  const _FoodTile({super.key, required this.food});
+  const _FoodTile({
+    super.key,
+    required this.food,
+    required this.compact,
+  });
 
   @override
   ConsumerState<_FoodTile> createState() => _FoodTileState();
@@ -313,14 +380,19 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
   @override
   Widget build(BuildContext context) {
     final nutrients = widget.food.scaledNutrients(_quantity);
+    final padding = widget.compact ? 10.0 : 16.0;
+    final verticalGap = widget.compact ? 8.0 : 12.0;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: widget.compact ? 3 : 4,
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => setState(() => _expanded = !_expanded),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(padding),
           child: Column(
             children: [
               Row(
@@ -330,11 +402,11 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                     flex: 3,
                     child: Text(
                       widget.food.name,
-                      maxLines: 3,
+                      maxLines: widget.compact ? 2 : 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w500,
-                        fontSize: 16,
+                        fontSize: widget.compact ? 15 : 16,
                       ),
                     ),
                   ),
@@ -345,16 +417,21 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                       '${widget.food.calories.toStringAsFixed(2)} kcal per ${widget.food.unit}\n'
                       'default ${_formatQty(widget.food.defaultQty)} ${widget.food.unit}',
                       textAlign: TextAlign.end,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: widget.compact ? 11 : 12,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: verticalGap),
               Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.remove_circle_outline),
+                    iconSize: widget.compact ? 22 : 24,
+                    visualDensity: VisualDensity.compact,
                     onPressed: _quantity > widget.food.incrementBy
                         ? () => setState(() {
                               _setQuantity(
@@ -364,14 +441,21 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                         : null,
                   ),
                   SizedBox(
-                    width: 72,
+                    width: widget.compact ? 58 : 72,
+                    height: widget.compact ? 38 : 44,
                     child: TextField(
                       textAlign: TextAlign.center,
+                      textAlignVertical: TextAlignVertical.center,
                       keyboardType: TextInputType.text,
-                      decoration: const InputDecoration(
+                      style: TextStyle(fontSize: widget.compact ? 18 : 20),
+                      decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 10),
-                        border: OutlineInputBorder(),
+                        constraints: BoxConstraints.tightFor(
+                          height: widget.compact ? 38 : 44,
+                        ),
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 8),
+                        border: const OutlineInputBorder(),
                       ),
                       controller: _quantityController,
                       onTap: () => setState(() => _expanded = true),
@@ -385,12 +469,23 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.add_circle_outline),
+                    iconSize: widget.compact ? 22 : 24,
+                    visualDensity: VisualDensity.compact,
                     onPressed: () => setState(() {
                       _setQuantity(_quantity + widget.food.incrementBy);
                     }),
                   ),
                   const Spacer(),
                   FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: Size(widget.compact ? 56 : 64, 36),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: widget.compact ? 14 : 18,
+                      ),
+                      visualDensity: widget.compact
+                          ? VisualDensity.compact
+                          : VisualDensity.standard,
+                    ),
                     onPressed: _addEntry,
                     child: const Text('Add'),
                   ),
