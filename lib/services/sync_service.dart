@@ -26,9 +26,12 @@ class SyncService {
     if (await isOnline()) {
       try {
         final foods = await _supabase.getFoods();
-        // Only update cache if we actually got foods back
         if (foods.isNotEmpty) {
-          await _local.cacheFoods(foods);
+          try {
+            await _local.cacheFoods(foods);
+          } catch (_) {
+            // A cache write failure should not hide a successful Supabase read.
+          }
         }
         return foods;
       } catch (e) {

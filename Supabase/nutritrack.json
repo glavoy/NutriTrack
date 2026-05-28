@@ -1,0 +1,990 @@
+[
+  {
+    "project_schema": {
+      "tables": [
+        {
+          "table_name": "entries",
+          "columns": [
+            {
+              "column": "id",
+              "type": "uuid",
+              "nullable": false,
+              "default": "gen_random_uuid()"
+            },
+            {
+              "column": "user_id",
+              "type": "uuid",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "column": "food_id",
+              "type": "uuid",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "column": "date",
+              "type": "date",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "meal",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "food_name",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "quantity",
+              "type": "numeric",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "unit",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "calories",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "fat",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "saturated_fat",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "carbs",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "fiber",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "sugar",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "protein",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "sodium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "potassium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "calcium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "iron",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "magnesium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "cholesterol",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "created_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": "now()"
+            }
+          ]
+        },
+        {
+          "table_name": "foods",
+          "columns": [
+            {
+              "column": "id",
+              "type": "uuid",
+              "nullable": false,
+              "default": "gen_random_uuid()"
+            },
+            {
+              "column": "user_id",
+              "type": "uuid",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "column": "name",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "unit",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "default_qty",
+              "type": "numeric",
+              "nullable": true,
+              "default": "1"
+            },
+            {
+              "column": "calories",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "fat",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "saturated_fat",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "carbs",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "fiber",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "sugar",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "protein",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "sodium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "potassium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "calcium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "iron",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "magnesium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "cholesterol",
+              "type": "numeric",
+              "nullable": true,
+              "default": "0"
+            },
+            {
+              "column": "is_default",
+              "type": "boolean",
+              "nullable": true,
+              "default": "false"
+            },
+            {
+              "column": "created_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": "now()"
+            },
+            {
+              "column": "updated_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": "now()"
+            },
+            {
+              "column": "increment_by",
+              "type": "numeric",
+              "nullable": true,
+              "default": "1"
+            }
+          ]
+        },
+        {
+          "table_name": "user_notes",
+          "columns": [
+            {
+              "column": "user_id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "column": "note",
+              "type": "text",
+              "nullable": false,
+              "default": "''::text"
+            },
+            {
+              "column": "updated_at",
+              "type": "timestamp with time zone",
+              "nullable": false,
+              "default": "now()"
+            }
+          ]
+        },
+        {
+          "table_name": "user_targets",
+          "columns": [
+            {
+              "column": "id",
+              "type": "uuid",
+              "nullable": false,
+              "default": "gen_random_uuid()"
+            },
+            {
+              "column": "user_id",
+              "type": "uuid",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "column": "calories",
+              "type": "numeric",
+              "nullable": true,
+              "default": "2100"
+            },
+            {
+              "column": "fat",
+              "type": "numeric",
+              "nullable": true,
+              "default": "70"
+            },
+            {
+              "column": "saturated_fat",
+              "type": "numeric",
+              "nullable": true,
+              "default": "20"
+            },
+            {
+              "column": "carbs",
+              "type": "numeric",
+              "nullable": true,
+              "default": "275"
+            },
+            {
+              "column": "fiber",
+              "type": "numeric",
+              "nullable": true,
+              "default": "34"
+            },
+            {
+              "column": "sugar",
+              "type": "numeric",
+              "nullable": true,
+              "default": "36"
+            },
+            {
+              "column": "protein",
+              "type": "numeric",
+              "nullable": true,
+              "default": "63"
+            },
+            {
+              "column": "sodium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "2300"
+            },
+            {
+              "column": "potassium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "3400"
+            },
+            {
+              "column": "calcium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "1000"
+            },
+            {
+              "column": "iron",
+              "type": "numeric",
+              "nullable": true,
+              "default": "8"
+            },
+            {
+              "column": "magnesium",
+              "type": "numeric",
+              "nullable": true,
+              "default": "420"
+            },
+            {
+              "column": "cholesterol",
+              "type": "numeric",
+              "nullable": true,
+              "default": "300"
+            },
+            {
+              "column": "created_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": "now()"
+            },
+            {
+              "column": "updated_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": "now()"
+            }
+          ]
+        }
+      ],
+      "rls": [
+        {
+          "table": "entries",
+          "policy": "Users can delete their own entries",
+          "command": "DELETE",
+          "roles": [
+            "public"
+          ],
+          "using_expr": "(auth.uid() = user_id)",
+          "with_check": null
+        },
+        {
+          "table": "entries",
+          "policy": "Users can insert their own entries",
+          "command": "INSERT",
+          "roles": [
+            "public"
+          ],
+          "using_expr": null,
+          "with_check": "(auth.uid() = user_id)"
+        },
+        {
+          "table": "entries",
+          "policy": "Users can update their own entries",
+          "command": "UPDATE",
+          "roles": [
+            "public"
+          ],
+          "using_expr": "(auth.uid() = user_id)",
+          "with_check": null
+        },
+        {
+          "table": "entries",
+          "policy": "Users can view their own entries",
+          "command": "SELECT",
+          "roles": [
+            "public"
+          ],
+          "using_expr": "(auth.uid() = user_id)",
+          "with_check": null
+        },
+        {
+          "table": "foods",
+          "policy": "Create own custom foods",
+          "command": "INSERT",
+          "roles": [
+            "authenticated"
+          ],
+          "using_expr": null,
+          "with_check": "((user_id = auth.uid()) AND (is_default = false))"
+        },
+        {
+          "table": "foods",
+          "policy": "Delete own custom foods",
+          "command": "DELETE",
+          "roles": [
+            "authenticated"
+          ],
+          "using_expr": "((user_id = auth.uid()) AND (is_default = false))",
+          "with_check": null
+        },
+        {
+          "table": "foods",
+          "policy": "Read standard and own custom foods",
+          "command": "SELECT",
+          "roles": [
+            "public"
+          ],
+          "using_expr": "((is_default = true) OR (user_id = auth.uid()))",
+          "with_check": null
+        },
+        {
+          "table": "foods",
+          "policy": "Update own custom foods",
+          "command": "UPDATE",
+          "roles": [
+            "authenticated"
+          ],
+          "using_expr": "((user_id = auth.uid()) AND (is_default = false))",
+          "with_check": "((user_id = auth.uid()) AND (is_default = false))"
+        },
+        {
+          "table": "user_notes",
+          "policy": "Manage own note",
+          "command": "ALL",
+          "roles": [
+            "authenticated"
+          ],
+          "using_expr": "(user_id = auth.uid())",
+          "with_check": "(user_id = auth.uid())"
+        },
+        {
+          "table": "user_targets",
+          "policy": "Users can insert their own targets",
+          "command": "INSERT",
+          "roles": [
+            "public"
+          ],
+          "using_expr": null,
+          "with_check": "(auth.uid() = user_id)"
+        },
+        {
+          "table": "user_targets",
+          "policy": "Users can update their own targets",
+          "command": "UPDATE",
+          "roles": [
+            "public"
+          ],
+          "using_expr": "(auth.uid() = user_id)",
+          "with_check": null
+        },
+        {
+          "table": "user_targets",
+          "policy": "Users can view their own targets",
+          "command": "SELECT",
+          "roles": [
+            "public"
+          ],
+          "using_expr": "(auth.uid() = user_id)",
+          "with_check": null
+        }
+      ],
+      "rls_status": [
+        {
+          "table": "entries",
+          "rls_enabled": true,
+          "rls_forced": false
+        },
+        {
+          "table": "foods",
+          "rls_enabled": true,
+          "rls_forced": false
+        },
+        {
+          "table": "user_notes",
+          "rls_enabled": true,
+          "rls_forced": false
+        },
+        {
+          "table": "user_targets",
+          "rls_enabled": true,
+          "rls_forced": false
+        }
+      ],
+      "table_privileges": [
+        {
+          "table": "entries",
+          "grantee": "authenticated",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "authenticated",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "authenticated",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "authenticated",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table": "entries",
+          "grantee": "service_role",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "authenticated",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "authenticated",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "authenticated",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "authenticated",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table": "foods",
+          "grantee": "service_role",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "authenticated",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "authenticated",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "authenticated",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "authenticated",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_notes",
+          "grantee": "service_role",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "authenticated",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "authenticated",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "authenticated",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "authenticated",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table": "user_targets",
+          "grantee": "service_role",
+          "privilege": "UPDATE",
+          "is_grantable": false
+        }
+      ],
+      "data_api_grants_summary": [
+        {
+          "table": "entries",
+          "exposed_to_anon": false,
+          "exposed_to_authenticated": true,
+          "grants": [
+            {
+              "grantee": "authenticated",
+              "privilege": "DELETE"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "INSERT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "SELECT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "UPDATE"
+            }
+          ]
+        },
+        {
+          "table": "foods",
+          "exposed_to_anon": false,
+          "exposed_to_authenticated": true,
+          "grants": [
+            {
+              "grantee": "authenticated",
+              "privilege": "DELETE"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "INSERT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "SELECT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "UPDATE"
+            }
+          ]
+        },
+        {
+          "table": "user_notes",
+          "exposed_to_anon": false,
+          "exposed_to_authenticated": true,
+          "grants": [
+            {
+              "grantee": "authenticated",
+              "privilege": "DELETE"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "INSERT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "SELECT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "UPDATE"
+            }
+          ]
+        },
+        {
+          "table": "user_targets",
+          "exposed_to_anon": false,
+          "exposed_to_authenticated": true,
+          "grants": [
+            {
+              "grantee": "authenticated",
+              "privilege": "DELETE"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "INSERT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "SELECT"
+            },
+            {
+              "grantee": "authenticated",
+              "privilege": "UPDATE"
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "name": "handle_new_user",
+          "args": "",
+          "returns": "trigger",
+          "security_definer": true,
+          "definition": "CREATE OR REPLACE FUNCTION public.handle_new_user()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n    INSERT INTO user_targets (user_id)\r\n    VALUES (NEW.id);\r\n    RETURN NEW;\r\nEND;\r\n$function$\n"
+        },
+        {
+          "name": "rls_auto_enable",
+          "args": "",
+          "returns": "event_trigger",
+          "security_definer": true,
+          "definition": "CREATE OR REPLACE FUNCTION public.rls_auto_enable()\n RETURNS event_trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog'\nAS $function$\nDECLARE\n  cmd record;\nBEGIN\n  FOR cmd IN\n    SELECT *\n    FROM pg_event_trigger_ddl_commands()\n    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')\n      AND object_type IN ('table','partitioned table')\n  LOOP\n     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN\n      BEGIN\n        EXECUTE format('alter table if exists %s enable row level security', cmd.object_identity);\n        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;\n      EXCEPTION\n        WHEN OTHERS THEN\n          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;\n      END;\n     ELSE\n        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;\n     END IF;\n  END LOOP;\nEND;\n$function$\n"
+        }
+      ],
+      "foreign_keys": [
+        {
+          "table": "entries",
+          "column": "food_id",
+          "references_table": "foods",
+          "references_column": "id",
+          "delete_rule": "SET NULL"
+        }
+      ],
+      "indexes": [
+        {
+          "table": "entries",
+          "index": "entries_pkey",
+          "definition": "CREATE UNIQUE INDEX entries_pkey ON public.entries USING btree (id)"
+        },
+        {
+          "table": "entries",
+          "index": "idx_entries_date",
+          "definition": "CREATE INDEX idx_entries_date ON public.entries USING btree (date)"
+        },
+        {
+          "table": "entries",
+          "index": "idx_entries_user_date",
+          "definition": "CREATE INDEX idx_entries_user_date ON public.entries USING btree (user_id, date)"
+        },
+        {
+          "table": "foods",
+          "index": "foods_pkey",
+          "definition": "CREATE UNIQUE INDEX foods_pkey ON public.foods USING btree (id)"
+        },
+        {
+          "table": "foods",
+          "index": "idx_foods_default",
+          "definition": "CREATE INDEX idx_foods_default ON public.foods USING btree (is_default) WHERE (is_default = true)"
+        },
+        {
+          "table": "foods",
+          "index": "idx_foods_user",
+          "definition": "CREATE INDEX idx_foods_user ON public.foods USING btree (user_id)"
+        },
+        {
+          "table": "user_notes",
+          "index": "user_notes_pkey",
+          "definition": "CREATE UNIQUE INDEX user_notes_pkey ON public.user_notes USING btree (user_id)"
+        },
+        {
+          "table": "user_targets",
+          "index": "user_targets_pkey",
+          "definition": "CREATE UNIQUE INDEX user_targets_pkey ON public.user_targets USING btree (id)"
+        },
+        {
+          "table": "user_targets",
+          "index": "user_targets_user_id_key",
+          "definition": "CREATE UNIQUE INDEX user_targets_user_id_key ON public.user_targets USING btree (user_id)"
+        }
+      ],
+      "enums": null,
+      "triggers": null
+    }
+  }
+]
