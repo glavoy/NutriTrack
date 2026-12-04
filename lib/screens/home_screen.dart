@@ -82,6 +82,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
 
     if (confirmed == true) {
+      // Upload offline changes before the local copy is wiped.
+      await ref.read(syncServiceProvider).syncPendingEntries();
       await LocalDatabase.instance.clearAllData();
       await SupabaseService().signOut();
     }

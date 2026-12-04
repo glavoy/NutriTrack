@@ -45,6 +45,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
 
     if (confirmed == true) {
+      // Upload offline changes before the local copy is wiped.
+      await ref.read(syncServiceProvider).syncPendingEntries();
       await LocalDatabase.instance.clearAllData();
       await _supabase.signOut();
     }

@@ -15,11 +15,6 @@ class _DailyProgressCardState extends ConsumerState<DailyProgressCard> {
   bool _cardExpanded = true;
   bool _showMoreNutrients = false;
 
-  String _formatValue(double value) {
-    if (value % 1 == 0) return value.toInt().toString();
-    return double.parse(value.toStringAsFixed(1)).toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final totals = ref.watch(dailyTotalsProvider);
@@ -179,8 +174,8 @@ class _DailyProgressCardState extends ConsumerState<DailyProgressCard> {
                       ),
                       if (!_cardExpanded) ...[
                         Text(
-                          '${_formatValue(calories.current)} / '
-                          '${_formatValue(calories.target)} ${calories.unit}',
+                          '${calories.current.round()} / '
+                          '${calories.target.round()} ${calories.unit}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(width: 8),

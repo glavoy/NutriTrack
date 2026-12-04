@@ -61,31 +61,22 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet>
               ),
             ),
 
-            // Header
+            // Meal selector + close button (no separate title row, to leave
+            // as much room as possible for the food list).
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Add Food',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  ),
+                  const Expanded(child: _MealSelector()),
                   IconButton(
                     icon: const Icon(Icons.close),
+                    tooltip: 'Close',
                     onPressed: () => Navigator.pop(context),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
               ),
             ),
-
-            // Meal selector
-            const _MealSelector(),
-            const SizedBox(height: 4),
 
             // Tabs
             SizedBox(
@@ -131,34 +122,31 @@ class _MealSelector extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedMeal = ref.watch(selectedMealProvider);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SegmentedButton<Meal>(
-        showSelectedIcon: false,
-        style: ButtonStyle(
-          visualDensity: VisualDensity.compact,
-          padding: WidgetStateProperty.all(
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          ),
-          textStyle: WidgetStateProperty.all(
-            const TextStyle(fontSize: 13),
-          ),
+    return SegmentedButton<Meal>(
+      showSelectedIcon: false,
+      style: ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        padding: WidgetStateProperty.all(
+          const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
         ),
-        segments: Meal.values.map((meal) {
-          return ButtonSegment(
-            value: meal,
-            label: Text(
-              meal.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          );
-        }).toList(),
-        selected: {selectedMeal},
-        onSelectionChanged: (selection) {
-          ref.read(selectedMealProvider.notifier).state = selection.first;
-        },
+        textStyle: WidgetStateProperty.all(
+          const TextStyle(fontSize: 13),
+        ),
       ),
+      segments: Meal.values.map((meal) {
+        return ButtonSegment(
+          value: meal,
+          label: Text(
+            meal.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }).toList(),
+      selected: {selectedMeal},
+      onSelectionChanged: (selection) {
+        ref.read(selectedMealProvider.notifier).state = selection.first;
+      },
     );
   }
 }
@@ -189,9 +177,23 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
 
   @override
   Widget build(BuildContext context) {
-    final foodsAsync = ref.watch(filteredFoodsProvider);
     final searchQuery = ref.watch(foodSearchQueryProvider);
+    final meal = ref.watch(selectedMealProvider);
     final bottomInset = _bottomInset(context);
+
+    // Before the user types, show their most frequent foods for this meal
+    // (falling back to all foods when there is no history yet).
+    AsyncValue<List<Food>> foodsAsync = ref.watch(filteredFoodsProvider);
+    var showingFrequent = false;
+    if (searchQuery.isEmpty) {
+      final frequentAsync = ref.watch(frequentFoodsProvider);
+      if (frequentAsync.isLoading) {
+        foodsAsync = const AsyncValue.loading();
+      } else if ((frequentAsync.valueOrNull ?? const []).isNotEmpty) {
+        foodsAsync = frequentAsync;
+        showingFrequent = true;
+      }
+    }
 
     if (_searchController.text != searchQuery) {
       _searchController.value = TextEditingValue(
@@ -252,8 +254,24 @@ class _QuickAddTabState extends ConsumerState<_QuickAddTab> {
                 // last items can still be scrolled into view, without
                 // resizing anything that is visible.
                 padding: EdgeInsets.only(top: 2, bottom: bottomInset + 16),
-                itemCount: foods.length,
+                itemCount: foods.length + (showingFrequent ? 1 : 0),
                 itemBuilder: (context, index) {
+                  if (showingFrequent) {
+                    if (index == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+                        child: Text(
+                          'Most frequent for ${meal.displayName} · '
+                          'type to search all foods',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      );
+                    }
+                    index -= 1;
+                  }
                   final food = foods[index];
                   return _FoodTile(
                     key: ValueKey(food.id ?? food.name),
@@ -361,8 +379,7 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
   @override
   Widget build(BuildContext context) {
     final nutrients = widget.food.scaledNutrients(_quantity);
-    const padding = 10.0;
-    const verticalGap = 8.0;
+    final unit = widget.food.unit;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
@@ -370,46 +387,45 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
         borderRadius: BorderRadius.circular(12),
         onTap: () => setState(() => _expanded = !_expanded),
         child: Padding(
-          padding: const EdgeInsets.all(padding),
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
           child: Column(
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Name + calorie info
                   Expanded(
-                    flex: 3,
-                    child: Text(
-                      widget.food.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 15,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.food.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${_formatQty(widget.food.calories)} kcal/$unit'
+                          ' · ${_formatQty(widget.food.defaultQty)} $unit',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      '${widget.food.calories.toStringAsFixed(2)} kcal per ${widget.food.unit}\n'
-                      'default ${_formatQty(widget.food.defaultQty)} ${widget.food.unit}',
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: verticalGap),
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.remove_circle_outline),
-                    iconSize: 22,
-                    visualDensity: VisualDensity.compact,
+                  const SizedBox(width: 4),
+
+                  // Quantity stepper
+                  _StepButton(
+                    icon: Icons.remove_circle_outline,
                     onPressed: _quantity > widget.food.incrementBy
                         ? () => setState(() {
                               _setQuantity(
@@ -419,17 +435,17 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                         : null,
                   ),
                   SizedBox(
-                    width: 58,
-                    height: 38,
+                    width: 50,
+                    height: 34,
                     child: TextField(
                       textAlign: TextAlign.center,
                       textAlignVertical: TextAlignVertical.center,
                       keyboardType: TextInputType.text,
-                      style: const TextStyle(fontSize: 18),
+                      style: const TextStyle(fontSize: 16),
                       decoration: const InputDecoration(
                         isDense: true,
-                        constraints: BoxConstraints.tightFor(height: 38),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 8),
+                        constraints: BoxConstraints.tightFor(height: 34),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 4),
                         border: OutlineInputBorder(),
                       ),
                       controller: _quantityController,
@@ -442,20 +458,20 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                       },
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
-                    iconSize: 22,
-                    visualDensity: VisualDensity.compact,
+                  _StepButton(
+                    icon: Icons.add_circle_outline,
                     onPressed: () => setState(() {
                       _setQuantity(_quantity + widget.food.incrementBy);
                     }),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 4),
+
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(56, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      minimumSize: const Size(48, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: _addEntry,
                     child: const Text('Add'),
@@ -463,7 +479,7 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
                 ],
               ),
               if (_expanded || _quantity != widget.food.defaultQty) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -491,6 +507,29 @@ class _FoodTileState extends ConsumerState<_FoodTile> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Compact +/- button for the quantity stepper (smaller than a default
+/// IconButton so the whole food row fits on one line).
+class _StepButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  const _StepButton({required this.icon, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: Icon(icon),
+      iconSize: 22,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 34),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: onPressed,
     );
   }
 }

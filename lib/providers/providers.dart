@@ -103,6 +103,7 @@ class EntryNotifier extends StateNotifier<AsyncValue<void>> {
       _ref.invalidate(calorieHistoryProvider);
       _ref.invalidate(calorieHistoryRangeProvider);
       _ref.invalidate(nutrientHistoryRangeProvider);
+      _ref.invalidate(frequentFoodIdsProvider);
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -117,6 +118,7 @@ class EntryNotifier extends StateNotifier<AsyncValue<void>> {
       _ref.invalidate(calorieHistoryProvider);
       _ref.invalidate(calorieHistoryRangeProvider);
       _ref.invalidate(nutrientHistoryRangeProvider);
+      _ref.invalidate(frequentFoodIdsProvider);
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -131,6 +133,7 @@ class EntryNotifier extends StateNotifier<AsyncValue<void>> {
       _ref.invalidate(calorieHistoryProvider);
       _ref.invalidate(calorieHistoryRangeProvider);
       _ref.invalidate(nutrientHistoryRangeProvider);
+      _ref.invalidate(frequentFoodIdsProvider);
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -193,6 +196,7 @@ class FoodNotifier extends StateNotifier<AsyncValue<void>> {
       _ref.invalidate(calorieHistoryProvider);
       _ref.invalidate(calorieHistoryRangeProvider);
       _ref.invalidate(nutrientHistoryRangeProvider);
+      _ref.invalidate(frequentFoodIdsProvider);
       state = const AsyncValue.data(null);
       return updatedCount;
     } catch (e, st) {
@@ -216,15 +220,20 @@ class UserNoteNotifier extends StateNotifier<AsyncValue<void>> {
   UserNoteNotifier(this._syncService, this._ref)
       : super(const AsyncValue.data(null));
 
-  Future<void> saveNote(String note) async {
+  /// Saves the note on this device and, when possible, to Supabase.
+  /// Returns true if it reached Supabase, false if it is only saved locally
+  /// (it is then uploaded the next time the note loads while online).
+  Future<bool> saveNote(String note) async {
     state = const AsyncValue.loading();
     try {
-      await _syncService.updateUserNote(note);
+      final saved = await _syncService.updateUserNote(note);
       _ref.invalidate(userNoteProvider);
       state = const AsyncValue.data(null);
+      return saved.isSynced;
     } catch (e, st) {
       _ref.invalidate(userNoteProvider);
       state = AsyncValue.error(e, st);
+      return false;
     }
   }
 }
@@ -240,6 +249,41 @@ final selectedMealProvider = StateProvider<Meal>((ref) => Meal.breakfast);
 
 // Search query for foods
 final foodSearchQueryProvider = StateProvider<String>((ref) => '');
+
+// Ids of the foods most often logged for a meal (most frequent first).
+final frequentFoodIdsProvider =
+    FutureProvider.family<List<String>, Meal>((ref, meal) async {
+  final syncService = ref.watch(syncServiceProvider);
+  return await syncService.getFrequentFoodIds(meal);
+});
+
+/// Most frequent foods for the selected meal, shown in Quick Add before the
+/// user types a search. Empty when there is no history for that meal yet.
+const maxFrequentFoods = 20;
+
+final frequentFoodsProvider = Provider<AsyncValue<List<Food>>>((ref) {
+  final meal = ref.watch(selectedMealProvider);
+  final foodsAsync = ref.watch(foodsProvider);
+  final idsAsync = ref.watch(frequentFoodIdsProvider(meal));
+
+  if (foodsAsync.isLoading || idsAsync.isLoading) {
+    return const AsyncValue.loading();
+  }
+  // If frequency lookup fails, behave as if there is no history.
+  final ids = idsAsync.valueOrNull ?? const <String>[];
+
+  return foodsAsync.whenData((foods) {
+    final byId = {
+      for (final food in foods)
+        if (food.id != null) food.id!: food,
+    };
+    return ids
+        .map((id) => byId[id])
+        .whereType<Food>()
+        .take(maxFrequentFoods)
+        .toList();
+  });
+});
 
 // Filtered foods based on search
 final filteredFoodsProvider = Provider<AsyncValue<List<Food>>>((ref) {

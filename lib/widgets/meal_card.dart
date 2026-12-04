@@ -5,6 +5,69 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 import '../services/local_database.dart';
 
+/// Asks which meal to use. [exclude] hides one meal (e.g. the one a food is
+/// already in); [highlight] marks a meal as the current/default choice.
+Future<Meal?> showMealPicker(
+  BuildContext context, {
+  required String title,
+  Meal? exclude,
+  Meal? highlight,
+}) {
+  return showDialog<Meal>(
+    context: context,
+    builder: (dialogContext) => SimpleDialog(
+      title: Text(title),
+      children: [
+        for (final meal in Meal.values)
+          if (meal != exclude)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, meal),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    mealIcon(meal),
+                    size: 20,
+                    color: Theme.of(dialogContext).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      meal.displayName,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: meal == highlight
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                  if (meal == highlight)
+                    Text(
+                      'same meal',
+                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    ),
+                ],
+              ),
+            ),
+      ],
+    ),
+  );
+}
+
+IconData mealIcon(Meal meal) {
+  switch (meal) {
+    case Meal.breakfast:
+      return Icons.free_breakfast;
+    case Meal.lunch:
+      return Icons.lunch_dining;
+    case Meal.dinner:
+      return Icons.dinner_dining;
+    case Meal.snack:
+      return Icons.icecream;
+  }
+}
+
 class MealCard extends ConsumerWidget {
   final Meal meal;
   final List<Entry> entries;
@@ -23,24 +86,11 @@ class MealCard extends ConsumerWidget {
     required this.onAddPressed,
   });
 
-  IconData _getMealIcon() {
-    switch (meal) {
-      case Meal.breakfast:
-        return Icons.free_breakfast;
-      case Meal.lunch:
-        return Icons.lunch_dining;
-      case Meal.dinner:
-        return Icons.dinner_dining;
-      case Meal.snack:
-        return Icons.icecream;
-    }
-  }
-
-  Entry _copyEntryForToday(Entry entry) {
+  Entry _copyEntryForToday(Entry entry, Meal targetMeal) {
     final today = DateUtils.dateOnly(DateTime.now());
     return Entry(
       date: today,
-      meal: entry.meal,
+      meal: targetMeal,
       foodName: entry.foodName,
       quantity: entry.quantity,
       unit: entry.unit,
@@ -62,9 +112,16 @@ class MealCard extends ConsumerWidget {
   }
 
   Future<void> _copyMealToToday(BuildContext context, WidgetRef ref) async {
+    final targetMeal = await showMealPicker(
+      context,
+      title: 'Copy ${meal.displayName} to today as…',
+      highlight: meal,
+    );
+    if (targetMeal == null) return;
+
     for (final entry in entries) {
       await ref.read(entryNotifierProvider.notifier).addEntry(
-            _copyEntryForToday(entry),
+            _copyEntryForToday(entry, targetMeal),
           );
     }
 
@@ -74,7 +131,7 @@ class MealCard extends ConsumerWidget {
       SnackBar(
         content: Text(
           'Copied ${entries.length} ${entries.length == 1 ? 'item' : 'items'} '
-          'from ${meal.displayName} to today',
+          "to today's ${targetMeal.displayName}",
         ),
       ),
     );
@@ -103,7 +160,7 @@ class MealCard extends ConsumerWidget {
                   children: [
                     Icon(Icons.today, size: 20),
                     SizedBox(width: 12),
-                    Text('Copy meal to today'),
+                    Text('Copy meal to today…'),
                   ],
                 ),
               ),
@@ -146,7 +203,7 @@ class MealCard extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    _getMealIcon(),
+                    mealIcon(meal),
                     color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(width: 16),
@@ -241,11 +298,11 @@ class _EntryTile extends ConsumerWidget {
     required this.canCopyToToday,
   });
 
-  Entry _copyEntryForToday() {
+  Entry _copyEntryForToday(Meal targetMeal) {
     final today = DateUtils.dateOnly(DateTime.now());
     return Entry(
       date: today,
-      meal: entry.meal,
+      meal: targetMeal,
       foodName: entry.foodName,
       quantity: entry.quantity,
       unit: entry.unit,
@@ -267,14 +324,48 @@ class _EntryTile extends ConsumerWidget {
   }
 
   Future<void> _copyToToday(BuildContext context, WidgetRef ref) async {
+    final targetMeal = await showMealPicker(
+      context,
+      title: 'Copy to today as…',
+      highlight: entry.meal,
+    );
+    if (targetMeal == null) return;
+
     await ref
         .read(entryNotifierProvider.notifier)
-        .addEntry(_copyEntryForToday());
+        .addEntry(_copyEntryForToday(targetMeal));
 
     if (!context.mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied ${entry.foodName} to today')),
+      SnackBar(
+        content: Text(
+          "Copied ${entry.foodName} to today's ${targetMeal.displayName}",
+        ),
+      ),
+    );
+  }
+
+  Future<void> _moveToMeal(BuildContext context, WidgetRef ref) async {
+    if (entry.id == null) return;
+
+    final targetMeal = await showMealPicker(
+      context,
+      title: 'Move to…',
+      exclude: entry.meal,
+    );
+    if (targetMeal == null) return;
+
+    await ref
+        .read(entryNotifierProvider.notifier)
+        .updateEntry(entry.copyWith(meal: targetMeal));
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Moved ${entry.foodName} to ${targetMeal.displayName}'),
+      ),
     );
   }
 
@@ -300,10 +391,20 @@ class _EntryTile extends ConsumerWidget {
               children: [
                 Icon(Icons.today, size: 20),
                 SizedBox(width: 12),
-                Text('Copy to today'),
+                Text('Copy to today…'),
               ],
             ),
           ),
+        const PopupMenuItem<String>(
+          value: 'move_meal',
+          child: Row(
+            children: [
+              Icon(Icons.swap_vert, size: 20),
+              SizedBox(width: 12),
+              Text('Move to another meal…'),
+            ],
+          ),
+        ),
         const PopupMenuItem<String>(
           value: 'nutrition',
           child: Row(
@@ -344,6 +445,8 @@ class _EntryTile extends ConsumerWidget {
 
     if (value == 'copy_to_today') {
       _copyToToday(context, ref);
+    } else if (value == 'move_meal') {
+      _moveToMeal(context, ref);
     } else if (value == 'nutrition') {
       _showNutritionDialog(context);
     } else if (value == 'edit') {

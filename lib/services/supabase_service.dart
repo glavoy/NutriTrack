@@ -101,6 +101,24 @@ class SupabaseService {
     return (response as List).map((json) => Entry.fromJson(json)).toList();
   }
 
+  /// Food ids logged for [meal] on or after [since] (one item per entry),
+  /// used to rank a user's most frequent foods for that meal.
+  Future<List<String>> getFoodIdsForMeal(Meal meal, DateTime since) async {
+    final sinceStr = since.toIso8601String().split('T')[0];
+
+    final response = await _client
+        .from('entries')
+        .select('food_id')
+        .eq('meal', meal.name)
+        .gte('date', sinceStr)
+        .not('food_id', 'is', null);
+
+    return (response as List)
+        .map((row) => row['food_id'] as String?)
+        .whereType<String>()
+        .toList();
+  }
+
   Future<Entry> addEntry(Entry entry) async {
     final userId = currentUserId;
     if (userId == null) {
@@ -114,6 +132,20 @@ class SupabaseService {
         await _client.from('entries').insert(data).select().single();
 
     return Entry.fromJson(response);
+  }
+
+  /// Inserts or updates [entry] by id. Used to upload changes made offline,
+  /// which may be new entries or edits to entries already on the server.
+  Future<void> upsertEntry(Entry entry) async {
+    final userId = currentUserId;
+    if (userId == null) {
+      throw StateError('Must be signed in to sync entries');
+    }
+
+    final data = entry.toJson();
+    data['user_id'] = userId;
+
+    await _client.from('entries').upsert(data, onConflict: 'id');
   }
 
   Future<void> updateEntry(Entry entry) async {

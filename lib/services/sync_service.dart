@@ -85,6 +85,10 @@ class SyncService {
       throw Exception('Must be online to recalculate logged entries');
     }
 
+    // Upload offline changes first, so they are recalculated rather than
+    // overwritten by the server's older copies.
+    await syncPendingEntries();
+
     final entries = await _supabase.getEntriesForFood(foodId);
     await _local.saveEntriesLocally(entries, isSynced: true);
     if (entries.isEmpty) return 0;
@@ -120,21 +124,18 @@ class SyncService {
   Future<List<Entry>> getEntriesForDate(DateTime date) async {
     if (await isOnline()) {
       try {
+        // Push local changes first so the server view includes them.
+        await syncPendingEntries();
+
         final entries = await _supabase.getEntriesForDate(date);
-
-        // Update local cache
-        await _local.clearLocalEntriesForDate(date);
-        for (final entry in entries) {
-          await _local.saveEntryLocally(entry, isSynced: true);
-        }
-
-        return entries;
+        // Refresh the cache without dropping changes that still failed to
+        // sync; the local copy is then the merged view to show.
+        await _local.replaceSyncedEntries(date, date, entries);
       } catch (e) {
-        return await _local.getLocalEntriesForDate(date);
+        // Fall through to the local copy.
       }
-    } else {
-      return await _local.getLocalEntriesForDate(date);
     }
+    return await _local.getLocalEntriesForDate(date);
   }
 
   Future<Entry> addEntry(Entry entry) async {
@@ -165,11 +166,15 @@ class SyncService {
 
     if (await isOnline()) {
       try {
+        // Deleting an id that never reached the server is a harmless no-op.
         await _supabase.deleteEntry(id);
+        return;
       } catch (e) {
-        // Entry might not exist on server yet, that's OK
+        // Fall through and retry later.
       }
     }
+    // Offline (or the request failed): remember to delete it on the server.
+    await _local.queueEntryDelete(id);
   }
 
   Future<Entry> updateEntry(Entry entry) async {
@@ -190,6 +195,29 @@ class SyncService {
     }
   }
 
+  /// Food ids most often logged for [meal] in the last [days] days, most
+  /// frequent first.
+  Future<List<String>> getFrequentFoodIds(Meal meal, {int days = 90}) async {
+    final now = DateTime.now();
+    final since = DateTime(now.year, now.month, now.day - days);
+
+    List<String> foodIds;
+    try {
+      if (!await isOnline()) throw Exception('offline');
+      foodIds = await _supabase.getFoodIdsForMeal(meal, since);
+    } catch (_) {
+      // Offline (or Supabase failed): use whatever entries are cached locally.
+      final local = await _local.getLocalEntriesForDateRange(since, now);
+      foodIds = local
+          .where((e) => e.meal == meal)
+          .map((e) => e.foodId)
+          .whereType<String>()
+          .toList();
+    }
+
+    return rankByFrequency(foodIds);
+  }
+
   // ==================== SYNC ====================
 
   Future<void> syncPendingEntries() async {
@@ -199,14 +227,25 @@ class SyncService {
     _isSyncing = true;
 
     try {
-      final unsyncedEntries = await _local.getUnsyncedEntries();
+      // Deletes first, so a deleted entry is never re-uploaded.
+      for (final id in await _local.getPendingEntryDeletes()) {
+        try {
+          await _supabase.deleteEntry(id);
+          await _local.clearPendingEntryDelete(id);
+        } catch (e) {
+          // Try again later.
+        }
+      }
 
+      // Upsert, not insert: an unsynced entry may be a new entry or an
+      // offline edit (quantity, meal) of one the server already has.
+      final unsyncedEntries = await _local.getUnsyncedEntries();
       for (final entry in unsyncedEntries) {
         try {
-          await _supabase.addEntry(entry);
+          await _supabase.upsertEntry(entry);
           await _local.markEntrySynced(entry.id!);
         } catch (e) {
-          // Skip this entry, try again later
+          // Skip this entry, try again later.
         }
       }
     } finally {
@@ -323,22 +362,21 @@ class SyncService {
 
     if (await isOnline()) {
       try {
+        await syncPendingEntries();
+
         final entries = await _supabase.getEntriesForDateRange(
           normalizedStart,
           normalizedEnd,
         );
-
-        for (final entry in entries) {
-          await _local.saveEntryLocally(entry, isSynced: true);
-        }
-
-        return _nutrientHistoryFromEntries(entries, nutrient);
-      } catch (e) {
-        return _nutrientHistoryFromEntries(
-          await _local.getLocalEntriesForDateRange(
-              normalizedStart, normalizedEnd),
-          nutrient,
+        // Merge into the cache without losing unsynced local changes; the
+        // local copy below is then the merged view.
+        await _local.replaceSyncedEntries(
+          normalizedStart,
+          normalizedEnd,
+          entries,
         );
+      } catch (e) {
+        // Fall through to the local copy.
       }
     }
     return _nutrientHistoryFromEntries(
@@ -393,4 +431,20 @@ class SyncService {
         return 0;
     }
   }
+}
+
+/// Unique ids ordered by how often they occur, most frequent first. Ties keep
+/// the order in which each id first appeared.
+List<String> rankByFrequency(Iterable<String> ids) {
+  final counts = <String, int>{};
+  for (final id in ids) {
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  final ranked = counts.keys.toList();
+  final firstSeen = {for (var i = 0; i < ranked.length; i++) ranked[i]: i};
+  ranked.sort((a, b) {
+    final byCount = counts[b]!.compareTo(counts[a]!);
+    return byCount != 0 ? byCount : firstSeen[a]!.compareTo(firstSeen[b]!);
+  });
+  return ranked;
 }

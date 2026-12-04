@@ -20,7 +20,7 @@ class LocalDatabase {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -59,6 +59,9 @@ class LocalDatabase {
     }
     if (oldVersion < 3) {
       await _createUserNotesCache(db);
+    }
+    if (oldVersion < 4) {
+      await _createPendingEntryDeletes(db);
     }
   }
 
@@ -141,6 +144,7 @@ class LocalDatabase {
     ''');
 
     await _createUserNotesCache(db);
+    await _createPendingEntryDeletes(db);
 
     // Indexes
     await db.execute('CREATE INDEX idx_entries_date ON entries_local(date)');
@@ -156,6 +160,16 @@ class LocalDatabase {
         note TEXT NOT NULL DEFAULT '',
         updated_at TEXT NOT NULL,
         is_synced INTEGER DEFAULT 1
+      )
+    ''');
+  }
+
+  /// Ids of entries deleted on this device whose delete has not reached
+  /// Supabase yet (e.g. deleted while offline).
+  Future<void> _createPendingEntryDeletes(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pending_entry_deletes (
+        id TEXT PRIMARY KEY
       )
     ''');
   }
@@ -352,13 +366,66 @@ class LocalDatabase {
     );
   }
 
-  Future<void> clearLocalEntriesForDate(DateTime date) async {
+  /// Replaces the synced local copies of entries between [start] and [end]
+  /// (inclusive) with [serverEntries], the server's current view.
+  ///
+  /// Local changes that have not reached Supabase yet are kept: unsynced
+  /// entries are neither removed nor overwritten, and entries waiting to be
+  /// deleted are not re-added.
+  Future<void> replaceSyncedEntries(
+    DateTime start,
+    DateTime end,
+    List<Entry> serverEntries,
+  ) async {
     final db = await database;
-    final dateStr = date.toIso8601String().split('T')[0];
+    final startStr = start.toIso8601String().split('T')[0];
+    final endStr = end.toIso8601String().split('T')[0];
+
+    final unsyncedIds = (await db.query(
+      'entries_local',
+      columns: ['id'],
+      where: 'is_synced = 0',
+    ))
+        .map((row) => row['id'] as String)
+        .toSet();
+    final pendingDeleteIds = await getPendingEntryDeletes();
+
     await db.delete(
       'entries_local',
-      where: 'date = ?',
-      whereArgs: [dateStr],
+      where: 'date >= ? AND date <= ? AND is_synced = 1',
+      whereArgs: [startStr, endStr],
+    );
+
+    for (final entry in serverEntries) {
+      if (unsyncedIds.contains(entry.id) ||
+          pendingDeleteIds.contains(entry.id)) {
+        continue;
+      }
+      await saveEntryLocally(entry, isSynced: true);
+    }
+  }
+
+  Future<void> queueEntryDelete(String id) async {
+    final db = await database;
+    await db.insert(
+      'pending_entry_deletes',
+      {'id': id},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+  Future<Set<String>> getPendingEntryDeletes() async {
+    final db = await database;
+    final results = await db.query('pending_entry_deletes');
+    return results.map((row) => row['id'] as String).toSet();
+  }
+
+  Future<void> clearPendingEntryDelete(String id) async {
+    final db = await database;
+    await db.delete(
+      'pending_entry_deletes',
+      where: 'id = ?',
+      whereArgs: [id],
     );
   }
 
@@ -485,5 +552,6 @@ class LocalDatabase {
     await db.delete('entries_local');
     await db.delete('user_targets_cache');
     await db.delete('user_notes_cache');
+    await db.delete('pending_entry_deletes');
   }
 }
