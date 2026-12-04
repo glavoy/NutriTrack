@@ -17,7 +17,7 @@ class SyncService {
 
   Future<bool> isOnline() async {
     final result = await Connectivity().checkConnectivity();
-    return result != ConnectivityResult.none;
+    return !result.contains(ConnectivityResult.none);
   }
 
   // ==================== FOODS ====================
